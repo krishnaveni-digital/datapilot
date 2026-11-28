@@ -1,0 +1,154 @@
+# DataPilot - production stack.
+#
+#   docker compose up -d --build        # build images and start
+#   docker compose ps                   # health
+#   docker compose logs -f app          # logs
+#   bash scripts/verify_deployment.sh   # end-to-end & security checks
+#
+# Configuration comes from .env (see .env.example). The OpenAI key is a Docker secret read from
+# ./secrets/openai_api_key.txt and is given to the `app` service ONLY - never to the runner or sandboxes.
+#
+# Shared data: ${DATAPILOT_DATA_DIR} (default /srv/datapilot/outputs) is mounted at the SAME path inside
+# `app` and `sandbox-runner`, so the paths the runner hands to the Docker engine for sandbox bind mounts
+# are valid on the host. On Docker Desktop this path lives inside Docker's Linux VM.
+
+name: datapilot
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  # ------------------------------------------------------------------ one-shot: build the sandbox image
+  sandbox-image:
+    build:
+      context: ./sandbox
+    image: ${SANDBOX_IMAGE:-datapilot-sandbox:latest}
+    entrypoint: ["python", "-c", "print('sandbox image ready')"]
+    network_mode: none
+    restart: "no"
+    logging: *logging
+
+  # ------------------------------------------------------------------ one-shot: data dir ownership
+  init-data:
+    image: ${SANDBOX_IMAGE:-datapilot-sandbox:latest}
+    depends_on:
+      sandbox-image:
+        condition: service_completed_successfully
+    user: "0:0"
+    entrypoint: ["sh", "-c", "mkdir -p \"$$DATA/sessions\" && chown -R 10000:10000 \"$$DATA\" && chmod 0755 \"$$DATA\""]
+    environment:
+      DATA: ${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}
+    volumes:
+      - ${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}:${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}
+    network_mode: none
+    restart: "no"
+    logging: *logging
+
+  # ------------------------------------------------------------------ internal sandbox runner
+  sandbox-runner:
+    <<: *hardening
+    build:
+      context: .
+      target: runner
+    image: datapilot-runner:latest
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    # root with only CAP_CHOWN: root is needed to open the Docker socket (owned by root); CHOWN lets the runner
+    # repair the data folder's ownership on every start (see prepare_data_root). The socket is the sensitive
+    # part - this container is internal-only, token-protected and runs only the sandbox image.
+    user: "0:0"
+    cap_add:
+      - CHOWN
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    environment:
+      SANDBOX_RUNNER_TOKEN: ${SANDBOX_RUNNER_TOKEN:?Set SANDBOX_RUNNER_TOKEN in .env}
+      SANDBOX_ROOT: ${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-datapilot-sandbox:latest}
+      EXECUTION_TIMEOUT: ${EXECUTION_TIMEOUT:-60}
+      SANDBOX_MEMORY_LIMIT: ${SANDBOX_MEMORY_LIMIT:-512m}
+      SANDBOX_CPU_LIMIT: ${SANDBOX_CPU_LIMIT:-1.0}
+      SANDBOX_MAX_OUTPUT_MB: ${SANDBOX_MAX_OUTPUT_MB:-100}
+      SANDBOX_MAX_CONCURRENT: ${MAX_CONCURRENT_ANALYSES:-3}
+      DATAPILOT_APP_UID: "10000"
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}        # optional: runsc (gVisor) - install it on the host first
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}:${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}
+    networks:
+      - backend
+    # no `ports:` - not reachable from the host or the internet
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+    restart: unless-stopped
+    logging: *logging
+
+  # ------------------------------------------------------------------ Streamlit app + agents
+  app:
+    <<: *hardening
+    build:
+      context: .
+      target: runtime
+    image: datapilot-app:latest
+    depends_on:
+      sandbox-runner:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # values here override .env
+      OPENAI_API_KEY_FILE: /run/secrets/openai_api_key
+      SANDBOX_MODE: remote
+      SANDBOX_RUNNER_URL: http://sandbox-runner:8800
+      OUTPUT_DIR: ${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}
+      MPLCONFIGDIR: /tmp/matplotlib
+      HOME: /tmp
+      STREAMLIT_SERVER_HEADLESS: "true"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+      STREAMLIT_SERVER_FILE_WATCHER_TYPE: "none"   # production: no source polling
+      STREAMLIT_SERVER_RUN_ON_SAVE: "false"
+    secrets:
+      - openai_api_key
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    volumes:
+      - ${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}:${DATAPILOT_DATA_DIR:-/srv/datapilot/outputs}
+    networks:
+      - frontend   # internet egress (OpenAI API)
+      - backend    # sandbox-runner
+    ports:
+      # Bound to localhost only: Nginx (Phase 14) is the public entry point with HTTPS.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8501}:8501"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2g
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  frontend: {}
+  backend:
+    internal: true   # no route to the internet
+
+secrets:
+  openai_api_key:
+    file: ./secrets/openai_api_key.txt

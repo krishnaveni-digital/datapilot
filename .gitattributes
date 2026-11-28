@@ -1,0 +1,12 @@
+# Always store and check out text files with LF line endings - on Windows too.
+# Shell scripts, Dockerfiles and Nginx configs with CRLF break on the Linux VPS and inside containers.
+* text=auto eol=lf
+
+# PowerShell is happy either way; keep Windows-native endings for it.
+*.ps1 text eol=crlf
+
+# Binary files: never touch.
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.ico  binary

@@ -1,0 +1,29 @@
+# DataPilot - main application dependencies (Python 3.12)
+# Versions pinned after successful install/test on 2026-11-27.
+
+# Multi-agent framework (AutoGen AgentChat + Core, v0.4+ API line)
+autogen-agentchat==0.7.5
+autogen-core==0.7.5
+autogen-ext[openai]==0.7.5
+openai==3.60.0
+tiktoken==0.14.0
+
+# UI
+streamlit==1.67.0
+
+# Data processing & visualisation
+pandas==3.1.1
+numpy==2.5.5
+matplotlib==3.11.2
+
+# Sandbox control (talks to the Docker Engine API - used ONLY by the sandbox runner)
+docker==7.2.0
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.29.0
+
+# Config, reports
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+reportlab==5.1.2

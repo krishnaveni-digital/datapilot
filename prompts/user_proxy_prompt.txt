@@ -1,0 +1,27 @@
+[APPROVAL_REQUEST]
+The Reviewer APPROVED the analysis below. Please review it as the business owner.
+Question: {question}
+Answer: {direct_answer}
+Key findings:
+{findings}
+Reply APPROVE to accept the results, or CHANGES: <what should be different> to send them back to the team.
+
+[CHANGE_REQUEST]
+HUMAN CHANGE REQUEST (from the business user, via UserProxy) for the question: "{question}"
+{feedback}
+
+Planner: reply with a PLAN UPDATE describing exactly what must change to satisfy this request.
+Coder: then return the FULL revised script. Reviewer: review the new output against the original question AND this
+request; approve only if both are satisfied, and when approving write a complete NEW FINAL ANSWER json (do not refer
+to an earlier answer - the user sees only the new one).
+
+[FOLLOW_UP]
+FOLLOW-UP QUESTION (from the business user, via UserProxy). Same dataset and same session - the DATASET PROFILE and
+EXECUTION ENVIRONMENT from the first message still apply; do not ask for the data again.
+{question}
+
+Planner: write a NEW full analysis plan for this question using the full plan format with the exact headings
+ANALYSIS PLAN: (numbered steps), COLUMNS USED:, DATA QUALITY HANDLING:, CHARTS:, RESULTS TO REPORT:, CLARIFICATION NEEDED:.
+Coder and Reviewer: follow your normal formats; the Reviewer must write a complete FINAL ANSWER json for THIS question.
+Earlier answers in this session (for context only - recompute any number you need from the data):
+{previous}

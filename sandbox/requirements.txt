@@ -1,0 +1,5 @@
+# Sandbox image packages - same versions as the app (identical pandas behaviour for profiling and analysis).
+pandas==3.1.1
+numpy==2.5.5
+matplotlib==3.11.2
+pyarrow==26.0.1

@@ -1,0 +1,61 @@
+# DataPilot chart style - applied automatically in the sandbox (see sitecustomize.py).
+# Visual only: it never changes any computed number.
+#
+# Categorical colours: the validated reference palette, light mode, in its FIXED order
+# (blue, orange, aqua, yellow, magenta, green, violet, red). The order is the colour-blind
+# safety mechanism - series take slots in order, never cycled or re-ranked.
+axes.prop_cycle: cycler('color', ['257de0', 'f47230', '00b894', 'f2a600', 'ee7fac', '008a17', '6a4ce2', 'ec4647'])
+
+# Surfaces & text (text uses text inks, never series colours)
+figure.facecolor: ffffff
+axes.facecolor: ffffff
+savefig.facecolor: ffffff
+text.color: 191919
+axes.labelcolor: 191919
+axes.titlecolor: 191919
+xtick.color: 666666
+ytick.color: 666666
+xtick.labelcolor: 666666
+ytick.labelcolor: 666666
+
+# Typography
+font.family: DejaVu Sans
+font.size: 10.5
+axes.titlesize: 14
+axes.titleweight: bold
+axes.titlelocation: left
+axes.titlepad: 12
+axes.labelsize: 11
+axes.labelpad: 6
+xtick.labelsize: 10
+ytick.labelsize: 10
+legend.fontsize: 10
+legend.frameon: False
+
+# Recessive chrome: hairline solid grid on the value axis, behind the marks; no top/right spines
+axes.grid: True
+axes.grid.axis: y
+axes.axisbelow: True
+grid.color: e6e6e6
+grid.linewidth: 1.0
+grid.linestyle: -
+axes.spines.top: False
+axes.spines.right: False
+axes.edgecolor: bdbdbd
+axes.linewidth: 1.0
+xtick.major.size: 0
+ytick.major.size: 0
+
+# Marks: 2px lines with round joins/caps, >= 8px markers
+lines.linewidth: 2.0
+lines.solid_joinstyle: round
+lines.solid_capstyle: round
+lines.markersize: 8
+patch.linewidth: 0
+
+# Output
+figure.figsize: 10, 6
+figure.dpi: 100
+savefig.dpi: 120
+savefig.bbox: tight
+savefig.pad_inches: 0.2
