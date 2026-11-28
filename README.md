@@ -532,3 +532,7 @@ Try the Planner on its own:
 fraction from 0.00 to 0.35. The file includes 10 exact duplicate rows plus a few missing `discount`
 and `region` values, so the data-quality checks have something to find. To regenerate it
 deterministically, run `python sample_data/generate_sales_data.py`.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 krishnaveni-digital.
