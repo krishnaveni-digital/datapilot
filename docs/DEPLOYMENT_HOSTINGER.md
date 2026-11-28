@@ -163,8 +163,11 @@ Put the OpenAI key in its own file: one line, nothing else.
 ```bash
 mkdir -p secrets && chmod 700 secrets
 nano secrets/openai_api_key.txt          # paste the key, save (Ctrl+O, Enter, Ctrl+X)
+sudo chown 10000:10000 secrets/openai_api_key.txt   # the app container runs as uid 10000
 chmod 600 secrets/openai_api_key.txt
 ```
+
+> Docker Compose mounts the secret **with the host file's owner and mode**. Leaving it as `root`/`600` makes it unreadable for the app, and `verify_deployment.sh` would then report *"app can read the OpenAI key secret: FAIL"*. Owned by uid 10000 with mode `600`, only the DataPilot app (and root) can read it.
 
 ## 7. Build the images **(VPS)**
 
@@ -243,6 +246,22 @@ The Nginx site provides:
 - security headers, including a Content-Security-Policy that blocks images from other sites.
 
 The config was tested locally with Nginx 1.24 and a real Chromium browser: the app rendered, the WebSocket connected, and there were no CSP violations. An optional extra login layer (`auth_basic`) is included, commented out, in `deploy/nginx/datapilot.conf`.
+
+### 10b. Alternative: the server already runs Traefik (e.g. Hostinger's n8n template)
+
+Check first: `sudo ss -tlnp | grep -E ':80 |:443 '`. If **Traefik** already owns ports 80/443, **skip steps 9–10** (installing Nginx would clash with it) and route DataPilot through the existing Traefik instead. Its Let's Encrypt resolver must be named `letsencrypt`, which is the default in Hostinger's template.
+
+```bash
+cd /opt/datapilot
+# Pick a free port if 8501 is taken by another app: set APP_PORT=8502 in .env, then `docker compose up -d`
+printf "DATAPILOT_DOMAIN=%s\nAPP_PORT=%s\n" "$DOMAIN" "$(grep -E '^APP_PORT=' .env | cut -d= -f2)" | sudo tee deploy/traefik/route.env
+sudo chmod 600 deploy/traefik/route.env
+sudo bash deploy/traefik/users.sh add YOUR_USERNAME --generate   # creates a login AND starts the route
+```
+
+- **No login, no route:** the route only starts once at least one login exists, so the app is never public without one.
+- **What you get:** per-person logins stored as bcrypt hashes, an automatic certificate, and the same security headers as the Nginx config.
+- **Managing logins:** `users.sh add <name>` (change a password), `users.sh remove <name>`, `users.sh list`.
 
 ## 11. Logs **(VPS)**
 

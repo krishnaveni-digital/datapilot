@@ -1,0 +1,38 @@
+# DataPilot public route through an EXISTING Traefik (host-network mode, Let's Encrypt resolver "letsencrypt").
+# Use this instead of Nginx on servers where Traefik already owns ports 80/443 (e.g. Hostinger n8n template).
+#
+# The container only sleeps; its labels tell Traefik to serve https://${DATAPILOT_DOMAIN} -> 127.0.0.1:${APP_PORT}
+# (the DataPilot app container), behind per-person logins, HTTPS and security headers.
+# Manage logins (this also starts/stops the route):  bash deploy/traefik/users.sh add <username>
+name: datapilot-proxy
+
+services:
+  route:
+    image: traefik:latest              # reuses the image Traefik already pulled; it only runs `sleep`
+    container_name: datapilot-route
+    entrypoint: ["sleep", "infinity"]
+    network_mode: host                 # Traefik runs in host mode -> reaches 127.0.0.1:${APP_PORT}
+    restart: unless-stopped
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 16m
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.datapilot.rule=Host(`${DATAPILOT_DOMAIN:?set DATAPILOT_DOMAIN}`)
+      - traefik.http.routers.datapilot.entrypoints=websecure
+      - traefik.http.routers.datapilot.tls.certresolver=letsencrypt
+      - traefik.http.routers.datapilot.middlewares=datapilot-auth,datapilot-headers
+      - traefik.http.services.datapilot.loadbalancer.server.port=${APP_PORT:-8502}
+      # per-person logins (bcrypt hashes from users.htpasswd, written by users.sh)
+      - traefik.http.middlewares.datapilot-auth.basicauth.users=${DATAPILOT_USERS:?run users.sh add <name> first}
+      - traefik.http.middlewares.datapilot-auth.basicauth.realm=DataPilot
+      - traefik.http.middlewares.datapilot-auth.basicauth.removeheader=true
+      # security headers (same policy as deploy/nginx/datapilot.conf; CSP blocks images from other sites)
+      - traefik.http.middlewares.datapilot-headers.headers.stsSeconds=31536000
+      - traefik.http.middlewares.datapilot-headers.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.datapilot-headers.headers.customFrameOptionsValue=SAMEORIGIN
+      - traefik.http.middlewares.datapilot-headers.headers.referrerPolicy=strict-origin-when-cross-origin
+      - "traefik.http.middlewares.datapilot-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=(), payment=()"
+      - "traefik.http.middlewares.datapilot-headers.headers.contentSecurityPolicy=img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"

@@ -29,3 +29,7 @@ Thumbs.db
 # Secret files (keys live here, never in code or .env)
 secrets/*
 !secrets/README.md
+
+# Traefik route: generated login hashes and per-server settings
+deploy/traefik/users.htpasswd
+deploy/traefik/route.env

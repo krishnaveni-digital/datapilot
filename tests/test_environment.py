@@ -129,3 +129,21 @@ def test_key_file_accepts_common_paste_forms(tmp_path, content):
     f.write_text(content, encoding="utf-8")
     s = Settings(_env_file=None, openai_api_key_file=f)
     assert s.openai_api_key.get_secret_value() == "sk-test-abcdefghijklmnop"
+
+
+def test_unreadable_key_file_does_not_crash(tmp_path, monkeypatch, caplog):
+    """A Docker secret owned by root (600) is unreadable for the app user: warn and fall back, never crash."""
+    import os
+    key_file = tmp_path / "openai_api_key.txt"
+    key_file.write_text("sk-test-fromfile-abcdefghijklmnop")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-fromenv-abcdefghijklmnop")
+    real_read = type(key_file).read_text
+
+    def deny(self, *a, **k):
+        if self == key_file:
+            raise PermissionError(13, "Permission denied")
+        return real_read(self, *a, **k)
+    monkeypatch.setattr(type(key_file), "read_text", deny)
+    s = Settings(_env_file=None, openai_api_key_file=key_file)
+    assert s.openai_api_key.get_secret_value().startswith("sk-test-fromenv")   # fallback used
+    assert "chown 10000:10000" in caplog.text

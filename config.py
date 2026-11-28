@@ -83,7 +83,17 @@ class Settings(BaseSettings):
         if not path.is_absolute():
             path = (PROJECT_ROOT / path).resolve()
         if path.is_file():
-            key = _clean_key(path.read_text(encoding="utf-8-sig"))
+            try:
+                key = _clean_key(path.read_text(encoding="utf-8-sig"))
+            except OSError as exc:
+                # e.g. a Docker secret mounted with the host file's owner (root, 600) while the app runs as
+                # uid 10000. Never crash the app over this: fall back to OPENAI_API_KEY and say what to fix.
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Cannot read the OpenAI key file %s (%s). Fix: on the host run "
+                    "'chown 10000:10000 secrets/openai_api_key.txt && chmod 600 secrets/openai_api_key.txt'.",
+                    path, type(exc).__name__)
+                key = ""
             if key:
                 self.openai_api_key = SecretStr(key)
         return self
