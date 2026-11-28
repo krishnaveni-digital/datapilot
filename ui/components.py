@@ -310,8 +310,7 @@ def render_run_panel(run: AnalysisRun, run_dir: Path,
                      on_followup: Callable[[str], None] | None, *, can_decide: bool = False) -> None:
     render_workflow(run)
     render_approval(run, on_decision, can_decide)
-    tabs = st.tabs(["📊 Answer", "🤖 Agent activity", "🧭 Plan", "💻 Code",
-                    "⚙️ Execution", "🔍 Review", "⬇️ Downloads"])
+    tabs = st.tabs(["Answer", "Agent activity", "Plan", "Code", "Execution", "Review", "Downloads"])
     with tabs[0]:
         render_answer(run, on_followup, run_dir)
     with tabs[1]:

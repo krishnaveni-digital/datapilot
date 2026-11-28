@@ -10,3 +10,5 @@
 *.jpg  binary
 *.pdf  binary
 *.ico  binary
+*.woff2 binary
+*.woff  binary

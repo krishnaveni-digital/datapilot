@@ -4,6 +4,8 @@ headless = true
 maxUploadSize = 25
 enableXsrfProtection = true
 enableCORS = true
+# Serves ./static (the self-hosted fonts) at /app/static - no third-party font requests.
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
@@ -12,10 +14,44 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 showErrorDetails = "none"
 
+# ---------------------------------------------------------------- DataPilot theme
+# Navy ink, warm ivory surfaces, restrained champagne-gold accent; Source Serif 4 headings, Inter body.
 [theme]
 base = "light"
-primaryColor = "#4338CA"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#EEF2F7"
-textColor = "#0F172A"
-font = "sans serif"
+primaryColor = "#13294B"
+backgroundColor = "#FAF8F4"
+secondaryBackgroundColor = "#F1ECE3"
+textColor = "#1B2433"
+linkColor = "#8A6A2F"
+borderColor = "#E4DCCD"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+buttonRadius = "0.55rem"
+font = "Inter, -apple-system, Segoe UI, sans-serif"
+headingFont = "SourceSerif4, Georgia, serif"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+metricValueFontWeight = 600
+dataframeHeaderBackgroundColor = "#F1ECE3"
+dataframeBorderColor = "#E4DCCD"
+codeBackgroundColor = "#F3EFE7"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Variable.woff2"
+weight = "100 900"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "SourceSerif4"
+url = "app/static/fonts/SourceSerif4-Variable.woff2"
+weight = "200 900"
+style = "normal"
+
+[theme.sidebar]
+backgroundColor = "#0E2240"
+secondaryBackgroundColor = "#17325C"
+textColor = "#ECE6DA"
+primaryColor = "#C9A55C"
+borderColor = "#27426E"
+linkColor = "#D9BC7A"
+codeBackgroundColor = "#17325C"

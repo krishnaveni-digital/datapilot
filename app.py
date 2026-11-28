@@ -102,29 +102,29 @@ def record_decision(run: AnalysisRun, decision: str, feedback: str) -> None:
 
 # ----------------------------------------------------------------------------- page sections
 def render_welcome() -> None:
-    st.markdown("#### How it works")
+    st.markdown('<div class="dp-section">How it works</div>', unsafe_allow_html=True)
     steps = [
-        ("📤", "1. Upload", "Add a sales CSV in the sidebar, or try the sample dataset."),
-        ("💬", "2. Ask", "Ask a business question in plain English. No Python or SQL needed."),
-        ("🤖", "3. Agents work", "AI agents plan the analysis, write and run code, fix their own errors and check the results."),
-        ("✅", "4. You approve", "Review the answer, charts and code. Approve it or ask for changes."),
+        ("01", "Upload", "Add a sales CSV in the sidebar, or start with the sample dataset."),
+        ("02", "Ask", "Ask a business question in plain English. No Python or SQL needed."),
+        ("03", "Agents work", "AI agents plan the analysis, write and run the code, fix their own errors and check the results."),
+        ("04", "You approve", "Review the answer, charts and code. Approve it, or ask for changes."),
     ]
     cols = st.columns(4)
-    for col, (icon, title, text) in zip(cols, steps):
-        col.markdown(f'<div class="dp-card"><div class="dp-icon">{icon}</div><h4>{title}</h4>'
+    for col, (num, title, text) in zip(cols, steps):
+        col.markdown(f'<div class="dp-card dp-step-card"><div class="dp-num">{num}</div><h4>{title}</h4>'
                      f'<p>{text}</p></div>', unsafe_allow_html=True)
 
-    st.markdown("#### Your analyst team")
+    st.markdown('<div class="dp-section">Your analyst team</div>', unsafe_allow_html=True)
     agents = [
-        ("🧭", "Planner", "Reads your data's structure and designs a step-by-step analysis plan."),
-        ("💻", "Coder", "Writes pandas and matplotlib code, and fixes it when it fails."),
-        ("⚙️", "Executor", "Runs the code in an isolated, offline Docker sandbox."),
-        ("🔍", "Reviewer", "Checks the numbers, labels and conclusions. Approves or sends back feedback."),
-        ("👤", "You (UserProxy)", "Give the final approval and ask follow-up questions."),
+        ("Strategy", "Planner", "Reads your data's structure and designs a step-by-step analysis plan."),
+        ("Engineering", "Coder", "Writes pandas and matplotlib code, and fixes it when it fails."),
+        ("Execution", "Executor", "Runs the code in an isolated, offline Docker sandbox."),
+        ("Quality", "Reviewer", "Checks the numbers, labels and conclusions, then approves or sends feedback."),
+        ("Decision", "You", "As the UserProxy, you give the final approval and ask follow-up questions."),
     ]
     cols = st.columns(5)
-    for col, (icon, title, text) in zip(cols, agents):
-        col.markdown(f'<div class="dp-card"><div class="dp-icon">{icon}</div><h4>{title}</h4>'
+    for col, (role, title, text) in zip(cols, agents):
+        col.markdown(f'<div class="dp-card dp-agent-card"><div class="dp-role">{role}</div><h4>{title}</h4>'
                      f'<p>{text}</p></div>', unsafe_allow_html=True)
 
 
@@ -173,7 +173,7 @@ def render_question_box(session: AppSession, busy: bool) -> None:
             placeholder="e.g. Why did revenue decline last month, and which region and products drove it?",
             height=90, max_chars=1000, disabled=busy or no_key,
         )
-        submitted = st.form_submit_button("🔎 Analyze", type="primary", disabled=busy or no_key)
+        submitted = st.form_submit_button("Analyze", type="primary", disabled=busy or no_key)
     if busy:
         st.caption("⏳ The agents are working on your question. Follow-up questions open once you approve, "
                    "request changes or discard the current result.")
@@ -233,7 +233,8 @@ def require_login() -> bool:
     """Optional password gate (APP_PASSWORD). Returns True when the visitor may use the app."""
     if settings.app_password is None or st.session_state.get(_AUTH_KEY):
         return True
-    st.markdown('<div class="dp-hero"><h1>DataPilot</h1><p>Please sign in to continue.</p></div>',
+    st.markdown('<div class="dp-hero"><div class="dp-eyebrow">DataPilot · Self-Correcting Data Analyst</div>'
+                '<h1>Welcome back.</h1><p>Please sign in to continue.</p></div><hr class="dp-rule">',
                 unsafe_allow_html=True)
     fails = st.session_state.get(_AUTH_FAILS, 0)
     with st.form("login_form"):
@@ -260,10 +261,11 @@ def main() -> None:
     busy = bool(runner and runner.busy)
     render_sidebar(session, busy=busy)
 
-    st.markdown('<div class="dp-hero"><h1>DataPilot – Self-Correcting Data Analyst</h1>'
-                '<p>Ask questions about your sales data. A team of AI agents plans, codes, runs, '
-                'fixes and checks the analysis for you.</p></div>', unsafe_allow_html=True)
-    st.write("")
+    st.markdown('<div class="dp-hero"><div class="dp-eyebrow">DataPilot · Self-Correcting Data Analyst</div>'
+                '<h1>Answers you can trust, from your own data.</h1>'
+                '<p>Ask a business question in plain English. A team of AI agents plans the analysis, '
+                'writes and runs the code, fixes its own mistakes and checks every number before '
+                'you approve the result.</p></div><hr class="dp-rule">', unsafe_allow_html=True)
 
     if settings.openai_api_key is None:
         st.warning("The OpenAI API key is not configured. Paste it into `secrets/openai_api_key.txt` "

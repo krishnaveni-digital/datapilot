@@ -54,8 +54,8 @@ def test_welcome_page_renders(isolated_outputs):
 
 def test_load_sample_dataset_shows_summary(isolated_outputs):
     at = _click(_app(), "use_sample")
-    metrics = {m.label: m.value for m in at.sidebar.metric}
-    assert metrics["Rows"] == "6,010" and metrics["Columns"] == "7"
+    sidebar_text = " ".join(m.value for m in at.sidebar.markdown)
+    assert "6,010 rows · 7 columns" in sidebar_text
     assert any("**12** missing cells · **10** duplicate rows" in m.value for m in at.sidebar.markdown)
     assert any(b.label.startswith("How did revenue by category change") for b in at.button)
     s = _session(at)
@@ -67,7 +67,7 @@ def test_upload_valid_and_invalid_csv(isolated_outputs):
     at.sidebar.file_uploader[0].upload("mini.csv", b"units,unit_price,discount\n1,10,0.1\n2,5,0\n",
                                        "text/csv").run()
     assert not at.exception
-    assert {m.label: m.value for m in at.sidebar.metric}["Rows"] == "2"
+    assert "2 rows · 3 columns" in " ".join(m.value for m in at.sidebar.markdown)
 
     at.sidebar.file_uploader[0].upload("bad.csv", b"a,a\n1,2\n", "text/csv").run()
     assert any("Duplicate column" in e.value for e in at.sidebar.error)

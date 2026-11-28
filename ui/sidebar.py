@@ -51,10 +51,8 @@ def render_sidebar(session: AppSession, *, busy: bool = False) -> None:
 
         if session.has_dataset:
             ds, prof = session.dataset, session.profile
-            st.markdown(f"**📄 {ds.filename}**")
-            c1, c2 = st.columns(2)
-            c1.metric("Rows", f"{ds.n_rows:,}")
-            c2.metric("Columns", ds.n_cols)
+            # Compact summary (the main page shows the full metric tiles).
+            st.markdown(f"**{ds.filename}**  \n{ds.n_rows:,} rows · {ds.n_cols} columns")
             for w in ds.warnings:
                 st.caption(f"⚠️ {w}")
 
@@ -83,7 +81,7 @@ def render_sidebar(session: AppSession, *, busy: bool = False) -> None:
                            "first attempt; the script really fails and the Coder must fix it. Clearly marked "
                            "in the agent log.")
         st.divider()
-        if st.button("🔄 Reset session", width="stretch", key="reset_session",
+        if st.button("Reset session", width="stretch", key="reset_session",
                      help="Clears the dataset, all analyses and generated files for this session."):
             reset_session(st.session_state, session.settings)
             st.session_state[_UPLOADER_GEN] = gen + 1
